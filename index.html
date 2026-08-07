@@ -120,7 +120,7 @@ tailwind.config = {
 </div>
 
 <!-- Habit Detail Modal -->
-<div id="habit-detail-overlay" class="modal-overlay hidden" onclick="if(event.target===this)closeHabitDetail()">
+<div id="habit-detail-overlay" class="modal-overlay" onclick="if(event.target===this)closeHabitDetail()">
   <div class="modal-box" style="max-width:460px;padding:24px">
     <div id="habit-detail-content"></div>
   </div>
@@ -550,15 +550,11 @@ function openHabitDetail(habitId) {
     </div>
   `;
 
-  const overlay = document.getElementById('habit-detail-overlay');
-  overlay.classList.remove('hidden');
-  overlay.classList.add('flex');
+  document.getElementById('habit-detail-overlay').classList.add('open');
 }
 
 function closeHabitDetail() {
-  const overlay = document.getElementById('habit-detail-overlay');
-  overlay.classList.add('hidden');
-  overlay.classList.remove('flex');
+  document.getElementById('habit-detail-overlay').classList.remove('open');
 }
 
 function saveHabitWhy(habitId, btn) {
