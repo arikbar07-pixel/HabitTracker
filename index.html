@@ -106,17 +106,24 @@ tailwind.config = {
         <div id="chart-labels"></div>
       </section>
 
-      <!-- Today's Habits -->
-      <section class="xl:col-span-4 glass-panel p-6 rounded-xl">
-        <div class="flex justify-between items-center mb-5">
-          <h2 class="font-bold text-lg" style="font-family:Montserrat">Today's Habits</h2>
+      <!-- My Habits -->
+      <section class="xl:col-span-4 glass-panel p-6 rounded-xl flex flex-col" style="max-height:520px">
+        <div class="flex justify-between items-center mb-5 flex-shrink-0">
+          <h2 class="font-bold text-lg" style="font-family:Montserrat">My Habits</h2>
           <button onclick="window.location='habits.html'" class="material-symbols-outlined text-primary hover:rotate-90 transition-transform">add</button>
         </div>
-        <div class="flex flex-col gap-3 overflow-y-auto custom-scrollbar" id="protocols-list" style="max-height:340px"></div>
+        <div class="flex flex-col gap-2 overflow-y-auto custom-scrollbar flex-1" id="protocols-list"></div>
       </section>
     </div>
 
   </main>
+</div>
+
+<!-- Habit Detail Modal -->
+<div id="habit-detail-overlay" class="modal-overlay hidden" onclick="if(event.target===this)closeHabitDetail()">
+  <div class="modal-box" style="max-width:460px;padding:24px">
+    <div id="habit-detail-content"></div>
+  </div>
 </div>
 
 <!-- FAB -->
@@ -442,35 +449,30 @@ function renderDashboard() {
   // Chart
   renderChart();
 
-  // Today's Habits
+  // My Habits — all habits list
   const protocols = document.getElementById('protocols-list');
   const active = store.activeHabits();
   const dow = dayOfWeek(new Date());
-  const todayHabits = active.filter(h => { const s = h.days ?? [0,1,2,3,4,5,6]; return s.includes(dow); });
-  if (!todayHabits.length) {
-    protocols.innerHTML = `<p class="text-on-surface-variant text-sm text-center py-8">No habits scheduled today.</p>`;
+  if (!active.length) {
+    protocols.innerHTML = `<p class="text-on-surface-variant text-sm text-center py-8">No habits yet. Add your first!</p>`;
   } else {
-    const colors = ['primary', 'secondary', 'tertiary'];
-    const colorHex = { primary: '#4be277', secondary: '#4cd7f6', tertiary: '#deb8ff' };
-    protocols.innerHTML = todayHabits.slice(0, 6).map((h, i) => {
-      const done = h.completions[today];
+    const colorHex = ['#4be277', '#4cd7f6', '#deb8ff', '#f0c040', '#ff9966'];
+    protocols.innerHTML = active.map((h, i) => {
+      const scheduledToday = (h.days ?? [0,1,2,3,4,5,6]).includes(dow);
+      const done = scheduledToday && h.completions[today];
       const streak = store.getStreak(h.id);
-      const col = colors[i % colors.length];
-      const hex = colorHex[col];
-      return `<div class="rounded-lg p-3 border-l-4 cursor-pointer hover:bg-white/5 transition-all select-none"
-                   style="background:#171f33;border-left-color:${hex}"
-                   onclick="toggleTodayHabit('${h.id}')">
-        <div class="flex justify-between items-start mb-1.5">
-          <div class="flex items-center gap-2">
-            <span class="material-symbols-outlined text-base" style="color:${hex}">${h.icon}</span>
-            <span class="text-sm font-bold text-on-surface">${h.name}</span>
-          </div>
-          <span class="text-xs font-bold" style="color:${hex}">${done ? '✓ Done' : 'Tap to mark'}</span>
-        </div>
-        <div class="w-full h-1 rounded-full" style="background:#2d3449">
-          <div class="h-full rounded-full transition-all duration-300" style="width:${done ? 100 : 0}%;background:${hex}"></div>
-        </div>
-        ${streak > 0 ? `<div class="mt-1.5"><span class="text-xs px-1.5 py-0.5 rounded font-bold" style="background:rgba(75,226,119,0.1);color:#4be277">${streak}d streak</span></div>` : ''}
+      const hex = colorHex[i % colorHex.length];
+      const statusDot = scheduledToday
+        ? `<div style="width:8px;height:8px;border-radius:50%;background:${done ? '#4be277' : 'rgba(255,255,255,0.15)' };flex-shrink:0"></div>`
+        : `<div style="width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.06);flex-shrink:0"></div>`;
+      return `<div style="display:flex;align-items:center;gap:10px;background:#171f33;border-radius:10px;padding:10px 12px;border-left:3px solid ${hex};cursor:pointer;transition:background 0.15s"
+                   onmouseover="this.style.background='#1e2840'" onmouseout="this.style.background='#171f33'"
+                   onclick="openHabitDetail('${h.id}')">
+        ${statusDot}
+        <span class="material-symbols-outlined" style="color:${hex};font-size:18px;flex-shrink:0">${h.icon}</span>
+        <span style="flex:1;font-size:0.82rem;font-weight:700;color:#dae2fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${h.name}</span>
+        ${streak > 0 ? `<span style="font-size:0.65rem;font-weight:800;color:#4be277;background:rgba(75,226,119,0.1);padding:2px 7px;border-radius:6px;flex-shrink:0">${streak}d</span>` : ''}
+        <span class="material-symbols-outlined" style="font-size:14px;color:rgba(188,203,185,0.3);flex-shrink:0">chevron_right</span>
       </div>`;
     }).join('');
   }
@@ -479,6 +481,91 @@ function renderDashboard() {
 function toggleTodayHabit(habitId) {
   store.toggleCompletion(habitId, dateStr(new Date()));
   renderDashboard();
+}
+
+function openHabitDetail(habitId) {
+  const h = store.data.habits.find(h => h.id === habitId);
+  if (!h) return;
+  const stats  = store.getHabitStats(habitId);
+  const streak = store.getStreak(habitId);
+  const longest = store.getLongestStreak(habitId);
+  const added = h.createdAt
+    ? new Date(h.createdAt + 'T00:00:00').toLocaleDateString('en-US', { day:'numeric', month:'long', year:'numeric' })
+    : '—';
+
+  function statCard(label, done, total) {
+    const pct = total > 0 ? Math.round(done / total * 100) : 0;
+    const col = pct >= 80 ? '#4be277' : pct >= 50 ? '#f0c040' : pct > 0 ? '#ff9966' : 'rgba(188,203,185,0.35)';
+    return `<div style="background:#0f1829;border:1px solid #1e293b;border-radius:10px;padding:12px 14px;flex:1;min-width:0">
+      <div style="font-size:0.6rem;font-weight:700;color:rgba(188,203,185,0.5);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px">${label}</div>
+      <div style="font-size:1.3rem;font-weight:800;color:${col};font-family:Montserrat,sans-serif">${done}<span style="font-size:0.8rem;opacity:0.5"> / ${total}</span></div>
+      <div style="margin-top:7px;height:3px;border-radius:2px;background:#2d3449">
+        <div style="height:100%;border-radius:2px;background:${col};width:${pct}%"></div>
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('habit-detail-content').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+      <div style="width:48px;height:48px;border-radius:12px;background:rgba(75,226,119,0.08);border:1px solid rgba(75,226,119,0.25);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <span class="material-symbols-outlined" style="color:#4be277;font-size:26px">${h.icon}</span>
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:1.05rem;font-weight:800;color:#dae2fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${h.name}</div>
+        <div style="font-size:0.7rem;color:rgba(188,203,185,0.45);margin-top:3px">Added ${added}</div>
+      </div>
+      <button onclick="closeHabitDetail()" class="material-symbols-outlined" style="background:none;border:none;cursor:pointer;color:rgba(188,203,185,0.35);font-size:20px;padding:4px;flex-shrink:0">close</button>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <div style="flex:1;background:rgba(75,226,119,0.07);border:1px solid rgba(75,226,119,0.18);border-radius:10px;padding:10px 14px;text-align:center">
+        <div style="font-size:0.6rem;font-weight:700;color:rgba(188,203,185,0.45);text-transform:uppercase;letter-spacing:0.05em">Current Streak</div>
+        <div style="font-size:1.6rem;font-weight:900;color:#4be277;font-family:Montserrat,sans-serif;line-height:1.2">${streak}<span style="font-size:0.85rem">d</span></div>
+      </div>
+      <div style="flex:1;background:rgba(222,184,255,0.07);border:1px solid rgba(222,184,255,0.18);border-radius:10px;padding:10px 14px;text-align:center">
+        <div style="font-size:0.6rem;font-weight:700;color:rgba(188,203,185,0.45);text-transform:uppercase;letter-spacing:0.05em">Best Streak</div>
+        <div style="font-size:1.6rem;font-weight:900;color:#deb8ff;font-family:Montserrat,sans-serif;line-height:1.2">${longest}<span style="font-size:0.85rem">d</span></div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      ${statCard('This Week', stats.wDone, stats.wTotal)}
+      ${statCard('This Month', stats.mDone, stats.mTotal)}
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:20px">
+      ${statCard('This Year', stats.yDone, stats.yTotal)}
+      ${statCard('All Time', stats.allDone, stats.allTotal)}
+    </div>
+
+    <div style="font-size:0.7rem;font-weight:700;color:rgba(188,203,185,0.45);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Why I want this habit</div>
+    <textarea id="habit-why-input" placeholder="Write your reason…"
+      style="width:100%;box-sizing:border-box;border-radius:10px;padding:11px 14px;background:#0f1829;border:1px solid #1e293b;color:#dae2fd;font-size:0.85rem;resize:none;min-height:76px;outline:none;font-family:Inter,sans-serif;line-height:1.5;transition:border-color 0.15s"
+      onfocus="this.style.borderColor='rgba(75,226,119,0.45)'"
+      onblur="this.style.borderColor='#1e293b'">${h.why || ''}</textarea>
+    <div style="display:flex;justify-content:flex-end;margin-top:10px">
+      <button onclick="saveHabitWhy('${h.id}',this)"
+        style="background:#4be277;color:#003915;border:none;border-radius:8px;padding:8px 22px;font-weight:800;font-size:0.8rem;cursor:pointer;letter-spacing:0.02em;transition:opacity 0.15s">
+        Save
+      </button>
+    </div>
+  `;
+
+  const overlay = document.getElementById('habit-detail-overlay');
+  overlay.classList.remove('hidden');
+  overlay.classList.add('flex');
+}
+
+function closeHabitDetail() {
+  const overlay = document.getElementById('habit-detail-overlay');
+  overlay.classList.add('hidden');
+  overlay.classList.remove('flex');
+}
+
+function saveHabitWhy(habitId, btn) {
+  const text = document.getElementById('habit-why-input')?.value || '';
+  store.updateHabit(habitId, { why: text });
+  btn.textContent = 'Saved!';
+  setTimeout(() => { btn.textContent = 'Save'; }, 1500);
 }
 
 function selectIcon(ic) {

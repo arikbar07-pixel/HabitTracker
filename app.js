@@ -206,6 +206,33 @@ class HabitStore {
         return all.map(h => h.createdAt).sort()[0];
     }
 
+    getHabitStats(habitId) {
+        const h = this.data.habits.find(h => h.id === habitId);
+        if (!h) return null;
+        const sched = h.days ?? [0,1,2,3,4,5,6];
+        const today = new Date(); today.setHours(0,0,0,0);
+        const todayStr = dateStr(today);
+        const weekStart = getWeekStart(new Date());
+        const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+        const yearStart = new Date(today.getFullYear(), 0, 1);
+        const allStart = h.createdAt ? new Date(h.createdAt + 'T00:00:00') : today;
+        let wDone=0, wTotal=0, mDone=0, mTotal=0, yDone=0, yTotal=0, allDone=0, allTotal=0;
+        const cur = new Date(allStart);
+        while (dateStr(cur) <= todayStr) {
+            const ds = dateStr(cur);
+            const dow = cur.getDay();
+            if (sched.includes(dow) && !this.isException(ds)) {
+                const done = !!h.completions[ds];
+                allTotal++; if (done) allDone++;
+                if (cur >= yearStart)  { yTotal++; if (done) yDone++; }
+                if (cur >= monthStart) { mTotal++; if (done) mDone++; }
+                if (cur >= weekStart)  { wTotal++; if (done) wDone++; }
+            }
+            cur.setDate(cur.getDate() + 1);
+        }
+        return { wDone, wTotal, mDone, mTotal, yDone, yTotal, allDone, allTotal };
+    }
+
     getTotalCompletionsThisWeek() {
         const ws = getWeekStart(new Date());
         let count = 0;
