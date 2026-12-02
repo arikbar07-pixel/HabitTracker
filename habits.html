@@ -165,6 +165,7 @@ tailwind.config = {
         <input type="hidden" id="edit-habit-days" value="0,1,2,3,4,5,6"/>
       </div>
       <div class="flex gap-3">
+        <button type="button" onclick="deleteFromEdit()" title="Delete habit" class="py-2.5 px-3 rounded-lg border border-error/40 text-error text-sm font-bold hover:bg-error/10 flex items-center justify-center"><span class="material-symbols-outlined" style="font-size:20px">delete</span></button>
         <button type="button" onclick="archiveFromEdit()" class="flex-1 py-2.5 rounded-lg border border-error/40 text-error text-sm font-bold hover:bg-error/10">Archive</button>
         <button type="submit" class="flex-1 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-bold hover:brightness-110">Save</button>
       </div>
@@ -494,8 +495,19 @@ function restoreHabit(id) {
 }
 
 function deleteHabit(id) {
+  const h = store.data.habits.find(function(h) { return h.id === id; });
+  if (!h) return false;
+  if (!confirm('Delete "' + h.name + '" permanently?
+All its history will be lost. This cannot be undone.')) return false;
   store.deleteHabit(id);
   renderMatrix();
+  showToast('Habit deleted', 'delete');
+  return true;
+}
+
+function deleteFromEdit() {
+  const id = document.getElementById('edit-habit-id').value;
+  if (deleteHabit(id)) closeModal('edit-habit-modal');
 }
 
 function openEditModal(id) {
