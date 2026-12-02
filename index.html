@@ -564,8 +564,7 @@ function closeHabitDetail() {
 function deleteHabitFromDetail(habitId) {
   const h = store.data.habits.find(x => x.id === habitId);
   if (!h) return;
-  if (!confirm('Delete "' + h.name + '" permanently?
-All its history will be lost. This cannot be undone.')) return;
+  if (!confirm('Delete "' + h.name + '" permanently? All its history will be lost. This cannot be undone.')) return;
   store.deleteHabit(habitId);
   closeHabitDetail();
   renderDashboard();

@@ -497,8 +497,7 @@ function restoreHabit(id) {
 function deleteHabit(id) {
   const h = store.data.habits.find(function(h) { return h.id === id; });
   if (!h) return false;
-  if (!confirm('Delete "' + h.name + '" permanently?
-All its history will be lost. This cannot be undone.')) return false;
+  if (!confirm('Delete "' + h.name + '" permanently? All its history will be lost. This cannot be undone.')) return false;
   store.deleteHabit(id);
   renderMatrix();
   showToast('Habit deleted', 'delete');
