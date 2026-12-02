@@ -542,7 +542,11 @@ function openHabitDetail(habitId) {
       style="width:100%;box-sizing:border-box;border-radius:10px;padding:11px 14px;background:#0f1829;border:1px solid #1e293b;color:#dae2fd;font-size:0.85rem;resize:none;min-height:76px;outline:none;font-family:Inter,sans-serif;line-height:1.5;transition:border-color 0.15s"
       onfocus="this.style.borderColor='rgba(75,226,119,0.45)'"
       onblur="this.style.borderColor='#1e293b'">${h.why || ''}</textarea>
-    <div style="display:flex;justify-content:flex-end;margin-top:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+      <button onclick="deleteHabitFromDetail('${h.id}')"
+        style="display:flex;align-items:center;gap:6px;background:transparent;color:#e05c5c;border:1px solid rgba(224,92,92,0.4);border-radius:8px;padding:7px 14px;font-weight:700;font-size:0.8rem;cursor:pointer;touch-action:manipulation">
+        <span class="material-symbols-outlined" style="font-size:18px">delete</span>Delete habit
+      </button>
       <button onclick="saveHabitWhy('${h.id}',this)"
         style="background:#4be277;color:#003915;border:none;border-radius:8px;padding:8px 22px;font-weight:800;font-size:0.8rem;cursor:pointer;letter-spacing:0.02em;transition:opacity 0.15s">
         Save
@@ -555,6 +559,16 @@ function openHabitDetail(habitId) {
 
 function closeHabitDetail() {
   document.getElementById('habit-detail-overlay').classList.remove('open');
+}
+
+function deleteHabitFromDetail(habitId) {
+  const h = store.data.habits.find(x => x.id === habitId);
+  if (!h) return;
+  if (!confirm('Delete "' + h.name + '" permanently?
+All its history will be lost. This cannot be undone.')) return;
+  store.deleteHabit(habitId);
+  closeHabitDetail();
+  renderDashboard();
 }
 
 function saveHabitWhy(habitId, btn) {

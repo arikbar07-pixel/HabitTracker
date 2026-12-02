@@ -1,4 +1,4 @@
-const CACHE = 'myhabits-v7.9';
+const CACHE = 'myhabits-v8.0';
 
 self.addEventListener('install', () => self.skipWaiting());
 
